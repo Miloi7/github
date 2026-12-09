@@ -131,7 +131,7 @@
       var src = String(source == null ? '' : source);
       if (!src) return '';
       if (lang === 'html') return tokenizeHTML(src);
-      if (lang === 'js') return tokenizeRegex(src, JS_RULES, JS_RE);
+      if (lang === 'js' || lang === 'jq') return tokenizeRegex(src, JS_RULES, JS_RE);
       return tokenizeRegex(src, CSS_RULES, CSS_RE);
     },
     escape: esc

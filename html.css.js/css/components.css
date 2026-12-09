@@ -42,6 +42,7 @@
 [data-lang="html"]{--lang-color:var(--c-html);--lang-tint:var(--tint-html)}
 [data-lang="css"]{--lang-color:var(--c-css);--lang-tint:var(--tint-css)}
 [data-lang="js"]{--lang-color:var(--c-js);--lang-tint:var(--tint-js)}
+[data-lang="jq"]{--lang-color:var(--c-jq);--lang-tint:var(--tint-jq)}
 
 .rb-langmark{
   font-family:var(--font-mono);
@@ -722,6 +723,7 @@
 .rb-row[data-lang="html"] .rb-row__cat::before{content:"H";color:var(--c-html)}
 .rb-row[data-lang="css"] .rb-row__cat::before{content:"C";color:var(--c-css)}
 .rb-row[data-lang="js"] .rb-row__cat::before{content:"J";color:var(--c-js)}
+.rb-row[data-lang="jq"] .rb-row__cat::before{content:"Q";color:var(--c-jq)}
 .rb-row .rb-row__cat::before{
   font-family:var(--font-mono);
   font-size:var(--fs-10);
@@ -944,7 +946,7 @@ mark{
   font-family:var(--font-mono);
   font-size:var(--fs-10);
   line-height:var(--lh-10);
-  color:var(--tk-comment);
+  color:var(--fg-3);
   white-space:nowrap;
 }
 .rb-code__hint{
@@ -1041,7 +1043,7 @@ mark{
   font-size:var(--fs-10);
   line-height:var(--lh-10);
   letter-spacing:.08em;
-  color:var(--fg-4);
+  color:var(--fg-3);
   text-transform:uppercase;
   white-space:nowrap;
 }
@@ -1632,6 +1634,12 @@ mark{
   font-variant-numeric:tabular-nums;
 }
 .rb-pop__grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-3)}
+.rb-pop__empty{
+  margin:0 0 var(--sp-3);
+  font-size:var(--fs-11);
+  line-height:var(--lh-11);
+  color:var(--fg-3);
+}
 .rb-pop__foot{
   display:flex;
   align-items:center;

@@ -10,12 +10,12 @@
   var META = global.CS_META || {};
   var SHARDS = global.CS_SHARDS || {};
 
-  var LANG_PRIORITY = { css: 0, html: 1, js: 2 };
-  var LANG_VIEW = ['html', 'css', 'js'];          // 界面呈现顺序
-  var LANG_NAME = { html: 'HTML', css: 'CSS', js: 'JavaScript' };
-  var LANG_SHORT = { html: 'HTML', css: 'CSS', js: 'JS' };
-  var LANG_MARK = { html: 'H', css: 'C', js: 'J' };
-  var LANG_GLYPH = { html: '< >', css: '{ }', js: '( )' };
+  var LANG_PRIORITY = { css: 0, html: 1, js: 2, jq: 3 };
+  var LANG_VIEW = ['html', 'css', 'js', 'jq'];     // 界面呈现顺序
+  var LANG_NAME = { html: 'HTML', css: 'CSS', js: 'JavaScript', jq: 'jQuery' };
+  var LANG_SHORT = { html: 'HTML', css: 'CSS', js: 'JS', jq: 'jQ' };
+  var LANG_MARK = { html: 'H', css: 'C', js: 'J', jq: 'Q' };
+  var LANG_GLYPH = { html: '< >', css: '{ }', js: '( )', jq: '$ ( )' };
 
   var NORM_LABEL = {
     standard: '标准',
@@ -55,8 +55,8 @@
   /* ── 1. 聚合与计数 ─────────────────────────────────────────── */
   var counts = {
     total: RAW.length,
-    byLang: { html: 0, css: 0, js: 0 },
-    byCat: { html: {}, css: {}, js: {} },
+    byLang: { html: 0, css: 0, js: 0, jq: 0 },
+    byCat: { html: {}, css: {}, js: {}, jq: {} },
     byNorm: { standard: 0, experimental: 0, nonstandard: 0, obsolete: 0, deprecated: 0, none: 0 },
     byHeat: { hot: 0, common: 0, rare: 0, normal: 0, deprecated: 0 },
     rawStatus: {},
@@ -64,7 +64,10 @@
   };
 
   var byId = Object.create(null);
-  var byName = { html: Object.create(null), css: Object.create(null), js: Object.create(null) };
+  var byName = {
+    html: Object.create(null), css: Object.create(null),
+    js: Object.create(null), jq: Object.create(null)
+  };
 
   RAW.forEach(function (entry, i) {
     if (!entry || !entry.lang) return;
@@ -94,7 +97,7 @@
   });
 
   /* ── 2. 分类：运行时计数（HTML count 在 meta 里全为 0） ─────── */
-  var categories = { html: [], css: [], js: [] };
+  var categories = { html: [], css: [], js: [], jq: [] };
   LANG_VIEW.forEach(function (lang) {
     var src = (META.categories && META.categories[lang]) || [];
     var seen = {};
@@ -132,7 +135,7 @@
     categories[lang] = list;
   });
 
-  var categoryById = { html: {}, css: {}, js: {} };
+  var categoryById = { html: {}, css: {}, js: {}, jq: {} };
   LANG_VIEW.forEach(function (lang) {
     categories[lang].forEach(function (cat) { categoryById[lang][cat.id] = cat; });
   });
@@ -154,11 +157,14 @@
     return { id: t.id, count: counts.byTag[t.id] || 0 };
   })).filter(function (t) { return t.count > 0; });
 
-  var totalCategories = categories.html.length + categories.css.length + categories.js.length;
+  /* 分类总数由 LANG_VIEW 累加，新增语种无需再改这里 */
+  var totalCategories = LANG_VIEW.reduce(function (sum, lang) {
+    return sum + (categories[lang] || []).length;
+  }, 0);
 
   /* ── 3. 分片完整性 ─────────────────────────────────────────── */
   var expected = 0;
-  var shardLang = { html: 0, css: 0, js: 0 };
+  var shardLang = { html: 0, css: 0, js: 0, jq: 0 };
   LANG_VIEW.forEach(function (lang) {
     (SHARDS[lang] || []).forEach(function (shard) {
       expected += shard.count || 0;
@@ -172,7 +178,8 @@
   var load = {
     expected: expected || META.total || RAW.length,
     actual: RAW.length,
-    shards: (SHARDS.html || []).length + (SHARDS.css || []).length + (SHARDS.js || []).length,
+    shards: (SHARDS.html || []).length + (SHARDS.css || []).length +
+      (SHARDS.js || []).length + (SHARDS.jq || []).length,
     complete: (expected ? RAW.length === expected : RAW.length > 0),
     missingLangs: missing,
     hasMeta: !!META.total

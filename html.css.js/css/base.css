@@ -219,6 +219,7 @@ kbd{font-family:var(--font-mono)}
     --tint-html:transparent;
     --tint-css:transparent;
     --tint-js:transparent;
+    --tint-jq:transparent;
   }
 }
 

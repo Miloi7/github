@@ -373,7 +373,10 @@ body.is-toolbar-hidden{
 .rb-langcard__enter svg{width:14px;height:14px}
 
 @media (min-width:768px){
-  .rb-langs{grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sp-6)}
+  .rb-langs{grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-6)}
+}
+@media (min-width:1024px){
+  .rb-langs{grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--sp-6)}
 }
 
 /* 分类索引 */

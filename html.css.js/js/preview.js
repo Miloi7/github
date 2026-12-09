@@ -177,7 +177,7 @@
     }
     host.setAttribute('data-theme', currentTheme());
 
-    if (entry.lang === 'js') {
+    if (entry.lang === 'js' || entry.lang === 'jq') {
       shadow.innerHTML = '<style>' + BASE_CSS + '</style><div class="rb-stage"><span class="rb-pv-empty">该条目没有实时预览</span></div>';
       return;
     }
@@ -185,9 +185,12 @@
     var source = code == null ? entry.example : code;
 
     if (entry.lang === 'html') {
-      var clean = sanitizeHTML(source || '');
+      var rawHTML = String(source == null ? '' : source);
+      var clean = sanitizeHTML(rawHTML);
+      /* 有代码但没有可见输出（title / meta / style / script …）与「真的没示例」要区分 */
+      var emptyLabel = rawHTML.trim() ? '该元素不产生可见内容，无法预览' : '示例为空';
       var htmlStage = '<div class="rb-stage rb-stage--html"><div class="rb-pv-content">' +
-        (clean || '<span class="rb-pv-empty">示例为空</span>') +
+        (clean || '<span class="rb-pv-empty">' + emptyLabel + '</span>') +
         '</div></div>';
       shadow.innerHTML = '<style>' + BASE_CSS + '</style>' + htmlStage;
       if (!host._rbNoNav) {

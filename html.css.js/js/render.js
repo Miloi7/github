@@ -16,10 +16,10 @@
     { q: 'display', label: 'display' },
     { q: 'flex', label: 'flex' },
     { q: 'grid-template-columns', label: 'grid-template-columns' },
-    { q: 'map', label: 'map' },
-    { q: 'Array.from', label: 'Array.from' },
-    { q: 'addEventListener', label: 'addEventListener' },
-    { q: 'let', label: 'let' },
+    { q: 'addClass', label: 'addClass' },
+    { q: 'on', label: 'on' },
+    { q: 'animate', label: 'animate' },
+    { q: 'ajax', label: 'ajax' },
     { q: '居中', label: '居中', search: true }
   ];
 
@@ -33,12 +33,24 @@
     return n < 10 ? '0' + n : String(n);
   }
 
+  /* jQuery 文档链接：doc 既可以是 api.jquery.com 下的相对路径，也可以是完整 URL */
+  function jqDocUrl(entry) {
+    var doc = entry && entry.doc ? String(entry.doc) : '';
+    if (!doc) return '';
+    return /^https?:\/\//i.test(doc) ? doc : 'https://api.jquery.com/' + doc;
+  }
+
   function langName(lang) {
     return C.langName[lang] || '全部';
   }
 
+  /* jQuery 示例按 JS 词法高亮，但文件名后缀用 .jq 以示区分 */
   function ext(lang) {
-    return lang === 'html' ? 'html' : lang === 'js' ? 'js' : 'css';
+    return lang === 'html' ? 'html' : (lang === 'js' || lang === 'jq') ? 'js' : 'css';
+  }
+
+  function fileExt(lang) {
+    return lang === 'jq' ? 'jq' : ext(lang);
   }
 
   function sameText(a, b) {
@@ -120,12 +132,6 @@
     return '';
   }
 
-  function rowAria(entry) {
-    var d = displayFields(entry);
-    return [entry.name, d.zh, d.sum, entry.catName, drawerStatus(entry).label]
-      .filter(Boolean).join('，');
-  }
-
   function markCount(html) {
     return (String(html).match(/<mark>/g) || []).length;
   }
@@ -172,11 +178,16 @@
     }).join('');
 
     var langCards = C.languages.map(function (lang) {
-      var stat = lang.id === 'html'
-        ? '常用 ' + C.langEntries('html').filter(function (e) { return e.status === 'common'; }).length
-        : lang.id === 'css'
-          ? '实验性 ' + (C.counts.rawStatus.experimental || 0)
-          : '高频 ' + (C.counts.rawStatus.hot || 0);
+      var entries = C.langEntries(lang.id);
+      var stat;
+      if (lang.id === 'html') {
+        stat = '常用 ' + entries.filter(function (e) { return e.status === 'common'; }).length;
+      } else if (lang.id === 'css') {
+        stat = '实验性 ' + entries.filter(function (e) { return e._norm === 'experimental'; }).length;
+      } else {
+        /* JS 与 jQuery 都用各自的「高频」条目数，不引用全局计数 */
+        stat = '高频 ' + entries.filter(function (e) { return e._heat === 'hot'; }).length;
+      }
       return '<a class="rb-langcard" data-lang="' + lang.id + '" href="' + C.langUrl(lang.id) + '">' +
         '<span class="rb-langcard__glyph">' + esc(C.langGlyph[lang.id]) + '</span>' +
         '<span class="rb-langcard__head"><span class="rb-langcard__name">' + esc(lang.name) + '</span>' +
@@ -206,7 +217,7 @@
       '<section class="rb-cover" aria-labelledby="portal-title">' +
       '<p class="rb-cover__spec rb-micro">SPEC 00 · FRONTEND CHEATSHEET · ' + total + ' ENTRIES</p>' +
       '<h1 id="portal-title">前端速查大全</h1>' +
-      '<p class="rb-cover__sub">把 HTML / CSS / JavaScript 三套速查合成一个索引，双击即用。</p>' +
+      '<p class="rb-cover__sub">把 HTML / CSS / JavaScript / jQuery 四套速查合成一个索引，双击即用。</p>' +
       '<div class="rb-cover__search">' + searchBox({ size: 'hero' }) + '</div>' +
       '<div class="rb-cover__chips" aria-label="热门入口">' + chips + '</div>' +
       '</section>' +
@@ -214,7 +225,7 @@
       '<section class="rb-metrics" aria-label="数据读数">' +
       '<div class="rb-metric rb-metric--lead"><div class="rb-metric__num">' + total + '</div><div class="rb-metric__label">条目总量</div></div>' +
       '<div class="rb-metric"><div class="rb-metric__num">' + cats + '</div><div class="rb-metric__label">分类索引</div></div>' +
-      '<div class="rb-metric"><div class="rb-metric__num">3</div><div class="rb-metric__label">HTML / CSS / JS</div></div>' +
+      '<div class="rb-metric"><div class="rb-metric__num">4</div><div class="rb-metric__label">HTML / CSS / JS / jQ</div></div>' +
       '<div class="rb-metric"><div class="rb-metric__num">' + standard + '</div><div class="rb-metric__label">标准条目</div></div>' +
       '<div class="rb-metric"><div class="rb-metric__num">' + hot + '</div><div class="rb-metric__label">高频标记</div></div>' +
       '<div class="rb-metric"><div class="rb-metric__num rb-metrics__date">' + esc(date) + '</div><div class="rb-metric__label">数据更新</div></div>' +
@@ -393,7 +404,7 @@
       (!marks.fields.sum ? ' no-sum' : '') +
       (why ? ' has-why' : '');
     return '<li class="' + cls + '" data-id="' + esc(entry.id) + '" data-lang="' + entry.lang + '">' +
-      '<a class="rb-row__link" href="' + C.urlFor(entry) + '" data-id="' + esc(entry.id) + '" aria-label="' + esc(rowAria(entry)) + '">' +
+      '<a class="rb-row__link" href="' + C.urlFor(entry) + '" data-id="' + esc(entry.id) + '">' +
       '<span class="rb-row__name" title="' + esc(entry.name) + '">' + nameHtml + '</span>' +
       (marks.fields.zh ? '<span class="rb-row__zh" title="' + esc(marks.fields.zh) + '">' + marks.zh + '</span>' : '') +
       (marks.fields.sum ? '<span class="rb-row__sum" title="' + esc(marks.fields.sum) + '">' + marks.sum + '</span>' : '') +
@@ -412,7 +423,7 @@
       (entry._heat === 'hot' ? ' is-hot' : '') +
       (entry._heat === 'rare' ? ' is-rare' : '') +
       (entry._norm === 'obsolete' || entry._norm === 'deprecated' ? ' is-obsolete' : '');
-    return '<div role="listitem"><a class="' + cls + '" data-lang="' + entry.lang + '" href="' + C.urlFor(entry) + '" data-id="' + esc(entry.id) + '" aria-label="' + esc(rowAria(entry)) + '">' +
+    return '<div role="listitem"><a class="' + cls + '" data-lang="' + entry.lang + '" href="' + C.urlFor(entry) + '" data-id="' + esc(entry.id) + '">' +
       '<span class="rb-card__name" title="' + esc(entry.name) + '">' + nameHtml + '</span>' +
       (marks.fields.zh ? '<span class="rb-card__zh" title="' + esc(marks.fields.zh) + '">' + marks.zh + '</span>' : '') +
       (why || marks.fields.sum
@@ -575,15 +586,36 @@
     return '<span class="rb-pop__check" aria-hidden="true">' + (on ? icon('check') : '') + '</span>';
   }
 
+  /* 筛选计数必须与当前范围（语种 / 分类 / 搜索）一致：
+     否则在 #/js 里会出现「标准 620」却筛出 0 条的自相矛盾。 */
+  function scopedTotal(state) {
+    return state && state.counts ? state.counts.total : C.total;
+  }
+  function scopedByNorm(state) {
+    return (state && state.counts && state.counts.byNorm) || C.counts.byNorm;
+  }
+  function scopedByHeat(state) {
+    return (state && state.counts && state.counts.byHeat) || C.counts.byHeat;
+  }
+  function scopedByTag(state) {
+    return state && state.counts && state.counts.byTag ? state.counts.byTag : null;
+  }
+
+  /* 计数为 0 的选项在当前范围里没有意义，隐藏；已选中的始终保留，避免筛选状态“消失” */
+  function keepOption(option, selected) {
+    return option.id === 'all' || option.count > 0 || !!selected;
+  }
+
   function renderPopover(kind, state) {
     if (kind === 'status') {
+      var byNorm = scopedByNorm(state);
       var norms = [
-        { id: 'all', label: '全部', count: C.total },
-        { id: 'standard', label: '标准', count: C.counts.byNorm.standard },
-        { id: 'experimental', label: '实验性', count: C.counts.byNorm.experimental },
-        { id: 'nonstandard', label: '非标准', count: C.counts.byNorm.nonstandard },
-        { id: 'obsolete', label: '已废弃', count: (C.counts.byNorm.obsolete || 0) + (C.counts.byNorm.deprecated || 0) }
-      ];
+        { id: 'all', label: '全部', count: scopedTotal(state) },
+        { id: 'standard', label: '标准', count: byNorm.standard || 0 },
+        { id: 'experimental', label: '实验性', count: byNorm.experimental || 0 },
+        { id: 'nonstandard', label: '非标准', count: byNorm.nonstandard || 0 },
+        { id: 'obsolete', label: '已废弃', count: (byNorm.obsolete || 0) + (byNorm.deprecated || 0) }
+      ].filter(function (item) { return keepOption(item, state.filters.status === item.id); });
       return '<div class="rb-pop__title" role="presentation">规范状态<span>筛选</span></div>' +
         norms.map(function (item) {
           var on = state.filters.status === item.id;
@@ -592,11 +624,12 @@
         }).join('');
     }
     if (kind === 'heat') {
+      var byHeat = scopedByHeat(state);
       var heats = [
-        { id: 'all', label: '全部', count: C.total },
-        { id: 'hot', label: '高频', count: C.counts.byHeat.hot },
-        { id: 'rare', label: '少见', count: C.counts.byHeat.rare }
-      ];
+        { id: 'all', label: '全部', count: scopedTotal(state) },
+        { id: 'hot', label: '高频', count: byHeat.hot || 0 },
+        { id: 'rare', label: '少见', count: byHeat.rare || 0 }
+      ].filter(function (item) { return keepOption(item, state.filters.heat === item.id); });
       return '<div class="rb-pop__title" role="presentation">热度<span>筛选</span></div>' +
         '<p class="rb-heatlegend"><span class="rb-heat" aria-hidden="true"></span>高频 <span class="rb-heat rb-heat--rare" aria-hidden="true"></span>少见</p>' +
         heats.map(function (item) {
@@ -615,9 +648,15 @@
         }).join('');
     }
     if (kind === 'tag') {
-      return '<div class="rb-pop__title" role="presentation">标签<span>' + C.tags.length + ' 种</span></div>' +
-        '<div class="rb-pop__grid">' +
-        C.tags.map(function (tag) {
+      var byTag = scopedByTag(state);
+      var tagList = C.tags.map(function (tag) {
+        return { id: tag.id, count: byTag ? (byTag[tag.id] || 0) : tag.count };
+      }).filter(function (tag) {
+        return keepOption({ id: tag.id, count: tag.count }, state.filters.tags.indexOf(tag.id) >= 0);
+      });
+      return '<div class="rb-pop__title" role="presentation">标签<span>' + tagList.length + ' 种</span></div>' +
+        (tagList.length ? '<div class="rb-pop__grid">' : '<p class="rb-pop__empty">当前范围没有可用的标签</p><div class="rb-pop__grid" hidden>') +
+        tagList.map(function (tag) {
           var on = state.filters.tags.indexOf(tag.id) >= 0;
           return '<button class="rb-pop__item' + (on ? ' is-on' : '') + '" type="button" aria-pressed="' + on + '" data-tag="' + esc(tag.id) + '">' +
             check(on) + esc(tag.id) + '<span class="rb-pop__count">' + tag.count + '</span></button>';
@@ -660,13 +699,16 @@
       sort: state.sort,
       cat: state.cat
     };
+    var sheetNorm = scopedByNorm(state);
+    var sheetHeat = scopedByHeat(state);
+    var sheetTag = scopedByTag(state);
     var statuses = [
-      { id: 'all', label: '全部', count: C.total },
-      { id: 'standard', label: '标准', count: C.counts.byNorm.standard },
-      { id: 'experimental', label: '实验性', count: C.counts.byNorm.experimental },
-      { id: 'nonstandard', label: '非标准', count: C.counts.byNorm.nonstandard },
-      { id: 'obsolete', label: '已废弃', count: (C.counts.byNorm.obsolete || 0) + (C.counts.byNorm.deprecated || 0) }
-    ];
+      { id: 'all', label: '全部', count: scopedTotal(state) },
+      { id: 'standard', label: '标准', count: sheetNorm.standard || 0 },
+      { id: 'experimental', label: '实验性', count: sheetNorm.experimental || 0 },
+      { id: 'nonstandard', label: '非标准', count: sheetNorm.nonstandard || 0 },
+      { id: 'obsolete', label: '已废弃', count: (sheetNorm.obsolete || 0) + (sheetNorm.deprecated || 0) }
+    ].filter(function (s) { return keepOption(s, pending.status === s.id); });
     var statusHtml = '<div class="rb-optgrid rb-optgrid--3">' + statuses.map(function (s) {
       var on = pending.status === s.id;
       return '<button class="rb-opt' + (on ? ' is-on' : '') + '" type="button" data-sheet="status" data-value="' + s.id + '" aria-pressed="' + on + '">' +
@@ -674,17 +716,22 @@
     }).join('') + '</div>';
 
     var heats = [
-      { id: 'all', label: '全部', count: C.total },
-      { id: 'hot', label: '高频', count: C.counts.byHeat.hot },
-      { id: 'rare', label: '少见', count: C.counts.byHeat.rare }
-    ];
+      { id: 'all', label: '全部', count: scopedTotal(state) },
+      { id: 'hot', label: '高频', count: sheetHeat.hot || 0 },
+      { id: 'rare', label: '少见', count: sheetHeat.rare || 0 }
+    ].filter(function (h) { return keepOption(h, pending.heat === h.id); });
     var heatHtml = '<div class="rb-optgrid rb-optgrid--3">' + heats.map(function (h) {
       var on = pending.heat === h.id;
       return '<button class="rb-opt' + (on ? ' is-on' : '') + '" type="button" data-sheet="heat" data-value="' + h.id + '" aria-pressed="' + on + '">' +
         optCheck(on) + esc(h.label) + '<span class="rb-opt__count">' + h.count + '</span></button>';
     }).join('') + '</div>';
 
-    var tagHtml = '<div class="rb-optgrid">' + C.tags.map(function (tag) {
+    var sheetTagList = C.tags.map(function (tag) {
+      return { id: tag.id, count: sheetTag ? (sheetTag[tag.id] || 0) : tag.count };
+    }).filter(function (tag) {
+      return keepOption({ id: tag.id, count: tag.count }, pending.tags.indexOf(tag.id) >= 0);
+    });
+    var tagHtml = '<div class="rb-optgrid">' + sheetTagList.map(function (tag) {
       var on = pending.tags.indexOf(tag.id) >= 0;
       return '<button class="rb-opt' + (on ? ' is-on' : '') + '" type="button" data-sheet="tag" data-value="' + esc(tag.id) + '" aria-pressed="' + on + '">' +
         optCheck(on) + esc(tag.id) + '<span class="rb-opt__count">' + tag.count + '</span></button>';
@@ -736,7 +783,7 @@
       '<div class="rb-keys">' +
       '<div class="rb-keys__group"><div class="rb-keys__title">全局</div>' +
       row(kbd('/') + kbd('Ctrl K'), '聚焦搜索') +
-      row(kbd('1') + kbd('2') + kbd('3'), '切换到 HTML / CSS / JS') +
+      row(kbd('1') + kbd('2') + kbd('3') + kbd('4'), '切换到 HTML / CSS / JS / jQuery') +
       row(kbd('0'), '切换到全部') +
       row(kbd('t'), '循环主题') +
       row(kbd('?'), '打开本面板') +
@@ -782,30 +829,58 @@
       '</div></div><span class="rb-code__fade" aria-hidden="true"></span></div>';
   }
 
-  /* 示例变体：CSS 用数据里的取值生成可切换片段；HTML/JS 暂不生成 */
+  /* 示例变体：CSS 用数据里的取值生成可切换片段；HTML/JS 暂不生成。
+     取值字段常是文档语法（A / B 多选、A | B 分支、... 占位、fn() 签名），
+     直接拼进声明会得到非法 CSS，因此先拆分支，再用 CSS.supports 逐条校验。 */
+  var VALUE_SPLIT = /\s*\|\s*|\s+\/\s+/;
+
+  function supportsDecl(prop, value) {
+    if (typeof CSS === 'undefined' || !CSS.supports) return true;
+    try { return CSS.supports(prop, value); } catch (err) { return false; }
+  }
+
   function exampleVariants(entry) {
     if (!entry || entry.lang !== 'css' || !entry.values || !entry.values.length) return [];
+    var prop = entry.name;
+    /* 自定义属性族（--*）不是可写的属性名，无法拼出合法声明 */
+    if (!/^[a-z-][\w-]*$/i.test(prop)) return [];
     var seen = {};
     var out = [];
-    entry.values.forEach(function (item) {
-      var v = String(item.v == null ? '' : item.v).trim();
-      if (!v || v.length > 40) return;
-      if (/[<>]/.test(v)) return;
-      if (!/^[#a-z0-9.,%()\s\/\-+*'|]+$/i.test(v)) return;
-      var key = v.toLowerCase();
+
+    function accept(value) {
+      var text = String(value == null ? '' : value).trim();
+      if (!text || text.length > 40) return;
+      if (/[<>|]/.test(text)) return;
+      if (text.indexOf('...') >= 0 || /\(\)\s*$/.test(text)) return;
+      if (!/^[#a-z0-9.,%()\s\/\-+*'|]+$/i.test(text)) return;
+      if (!supportsDecl(prop, text)) return;
+      var key = text.toLowerCase();
       if (seen[key]) return;
       seen[key] = 1;
-      out.push({ label: v, code: '.demo {\n  ' + entry.name + ': ' + v + ';\n}' });
+      out.push({ label: text, code: '.demo {\n  ' + prop + ': ' + text + ';\n}' });
+    }
+
+    entry.values.forEach(function (item) {
+      var raw = String(item.v == null ? '' : item.v).trim();
+      if (!raw) return;
+      if (supportsDecl(prop, raw)) {
+        accept(raw);
+        return;
+      }
+      /* A / B、A | B 这类多选写法：拆开逐个试 */
+      raw.split(VALUE_SPLIT).forEach(accept);
     });
+
     return out.slice(0, 6);
   }
 
-  /* 示例区：可编辑 + 取值变体（CSS/HTML 可改，JS 保持只读） */
+  /* 示例区：可编辑 + 取值变体（CSS/HTML 可改，JS 与 jQuery 保持只读） */
   function exampleSection(entry) {
     var variants = exampleVariants(entry);
-    var block = codeBlock(entry.example, entry.lang, 'example.' + ext(entry.lang), 'example',
-      'rb-code--example' + (entry.lang === 'js' ? ' rb-code--js' : ''), '复制示例代码');
-    if (entry.lang === 'js') return block;
+    var readonly = entry.lang === 'js' || entry.lang === 'jq';
+    var block = codeBlock(entry.example, entry.lang, 'example.' + fileExt(entry.lang), 'example',
+      'rb-code--example' + (readonly ? ' rb-code--js' : ''), '复制示例代码');
+    if (readonly) return block;
 
     var presets = variants.length
       ? '<div class="rb-example__presets" role="group" aria-label="示例变体">' +
@@ -923,7 +998,7 @@
     if (entry.syntax && String(entry.syntax).trim()) {
       sections.push({
         title: '语法',
-        body: codeBlock(entry.syntax, entry.lang, 'syntax.' + ext(entry.lang), 'syntax', 'rb-code--syntax', '复制语法')
+        body: codeBlock(entry.syntax, entry.lang, 'syntax.' + fileExt(entry.lang), 'syntax', 'rb-code--syntax', '复制语法')
       });
     }
 
@@ -954,6 +1029,14 @@
         body: '<div class="rb-nopreview"><div class="rb-nopreview__glyph" aria-hidden="true">{ }</div>' +
           '<div class="rb-nopreview__copy"><strong>该条目没有实时预览</strong>' +
           '<p>示例可在浏览器控制台直接运行。</p></div>' +
+          '<button class="rb-btn" type="button" data-act="copy" data-copy="example">复制示例</button></div>'
+      });
+    } else if (entry.lang === 'jq') {
+      sections.push({
+        title: '运行提示',
+        body: '<div class="rb-nopreview"><div class="rb-nopreview__glyph" aria-hidden="true">$()</div>' +
+          '<div class="rb-nopreview__copy"><strong>该条目没有实时预览</strong>' +
+          '<p>示例需在已引入 jQuery 的页面或浏览器控制台中运行。</p></div>' +
           '<button class="rb-btn" type="button" data-act="copy" data-copy="example">复制示例</button></div>'
       });
     } else {
@@ -995,6 +1078,9 @@
     var mdnLink = entry.mdn
       ? '<a class="rb-btn" href="' + esc(entry.mdn) + '" target="_blank" rel="noopener noreferrer">在 MDN 查看 ' + icon('arrow-up-right') + '</a>'
       : '';
+    var jqLink = (entry.lang === 'jq' && entry.doc)
+      ? '<a class="rb-btn" href="' + esc(jqDocUrl(entry)) + '" target="_blank" rel="noopener noreferrer">在 jQuery API 查看 ' + icon('arrow-up-right') + '</a>'
+      : '';
     var spec = entry.specGroups && entry.specGroups.length
       ? '<p class="rb-spec">规范 <b>' + esc(entry.specGroups.join(' · ')) + '</b></p>'
       : '';
@@ -1007,7 +1093,7 @@
     sections.push({
       title: '相关 / 参考',
       body: spec + relatedHtml +
-        (mdnLink ? '<div class="rb-related rb-related--mdn">' + mdnLink + '</div>' : '')
+        ((mdnLink || jqLink) ? '<div class="rb-related rb-related--mdn">' + mdnLink + jqLink + '</div>' : '')
     });
 
     return sections;
@@ -1016,7 +1102,7 @@
   function renderDrawer(entry, ctx) {
     var sections = buildSections(entry);
     var rail = sections.map(function (section, index) {
-      return '<button class="rb-rail__link' + (index === 0 ? ' is-active' : '') + '" type="button" data-act="goto-sec" data-target="sec-' + (index + 1) + '" aria-label="跳到第 ' + (index + 1) + ' 节：' + esc(section.title.replace(/<[^>]+>/g, '')) + '">' + pad2(index + 1) + '</button>';
+      return '<button class="rb-rail__link' + (index === 0 ? ' is-active' : '') + '" type="button" data-act="goto-sec" data-target="sec-' + (index + 1) + '" aria-label="第 ' + pad2(index + 1) + ' 节：' + esc(section.title.replace(/<[^>]+>/g, '')) + '">' + pad2(index + 1) + '</button>';
     }).join('');
 
     /* 与徽章重复的标签不再重复渲染（例如状态=实验性 + 标签=实验性） */
@@ -1066,6 +1152,7 @@
       '<div class="rb-drawer__sub">' +
       (fields.zh ? '<span>' + esc(fields.zh) + '</span>' : '') +
       (entry.mdn ? (fields.zh ? '<span class="rb-sep">·</span>' : '') + '<a class="rb-mono-link" href="' + esc(entry.mdn) + '" target="_blank" rel="noopener noreferrer">MDN ' + icon('arrow-up-right') + '</a>' : '') +
+      ((!entry.mdn && entry.lang === 'jq' && entry.doc) ? (fields.zh ? '<span class="rb-sep">·</span>' : '') + '<a class="rb-mono-link" href="' + esc(jqDocUrl(entry)) + '" target="_blank" rel="noopener noreferrer">API ' + icon('arrow-up-right') + '</a>' : '') +
       '</div>' +
       '<div class="rb-drawer__tagrow">' + heatBadge(entry) + tagChips +
       '<button class="rb-tagbtn" type="button" data-act="tag-pop" aria-expanded="false">标签' + (extraTags ? ' +' + extraTags : '') + ' ' + icon('chevron-down') + '</button>' +
@@ -1077,7 +1164,7 @@
       '<div class="rb-drawer__content">' +
       sections.map(function (section, index) { return sectionHTML(index + 1, section); }).join('') +
       '</div></div></div>' +
-      '<div class="rb-drawer__model">RB-1274 · ' + esc(langName(entry.lang)) + ' · ' + esc(entry.name) + ' · ' + esc(C.generatedAt) + '</div>';
+      '<div class="rb-drawer__model">RB-' + C.total + ' · ' + esc(langName(entry.lang)) + ' · ' + esc(entry.name) + ' · ' + esc(C.generatedAt) + '</div>';
   }
 
   global.CSView = {

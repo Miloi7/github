@@ -142,6 +142,7 @@
   }
   function updateChrome() {
     $$('[data-total]').forEach(function (node) { node.textContent = C.total; });
+    $$('[data-date]').forEach(function (node) { node.textContent = C.generatedAt; });
     updateSearchChrome();
   }
   function updateSearchChrome() {
@@ -193,6 +194,33 @@
     return C.langEntries(state.lang);
   }
 
+  /* 当前范围（语种 / 分类 / 搜索）内的状态·热度·标签计数，
+     供筛选面板显示，保证「计数 = 应用后实际条数」 */
+  function scopeCounts(list) {
+    var byNorm = {};
+    var byHeat = {};
+    var byTag = {};
+    list.forEach(function (entry) {
+      byNorm[entry._norm] = (byNorm[entry._norm] || 0) + 1;
+      byHeat[entry._heat] = (byHeat[entry._heat] || 0) + 1;
+      (entry.tags || []).forEach(function (tag) { byTag[tag] = (byTag[tag] || 0) + 1; });
+    });
+    return { total: list.length, byNorm: byNorm, byHeat: byHeat, byTag: byTag };
+  }
+
+  /* 指定分类（用于移动端 sheet 里切换分类）的范围计数 */
+  function countsForCat(cat) {
+    var list;
+    if (state.mode === 'search' || state.lang === 'all') {
+      list = state.q ? S.search(state.q, C.all()) : C.all();
+    } else if (cat) {
+      list = C.catEntries(state.lang, cat);
+    } else {
+      list = C.langEntries(state.lang);
+    }
+    return scopeCounts(list);
+  }
+
   function computeList() {
     var base = baseEntries();
     var q = (state.q || '').trim();
@@ -203,11 +231,13 @@
     } else {
       list = C.sortList(base, state.sort);
     }
+    state.counts = scopeCounts(list);
     list = filterEntries(list, state.filters);
     state.totalMatches = list.length;
     state.truncated = !!(q && list.length > 500);
     state.list = q ? list.slice(0, 500) : list;
-    if (state.cursor >= state.list.length) state.cursor = -1;
+    /* 列表被重算后旧的键盘光标一定失效 */
+    state.cursor = -1;
   }
 
   function renderedKey() {
@@ -227,6 +257,7 @@
       view: state.view,
       groups: state.groups,
       list: state.list,
+      counts: state.counts,
       truncated: state.truncated,
       catsCollapsed: state.catsCollapsed,
       recent: state.recent
@@ -692,7 +723,7 @@
       if (previousLabel) button.setAttribute('aria-label', previousLabel);
     }, 1200);
   }
-  function copyEntry(kind) {
+  function copyEntry(kind, node) {
     var entry = state.drawer && state.drawer.entry;
     if (!entry) return;
     var text = kind === 'syntax' ? entry.syntax : (kind === 'example' ? currentExample() : entry.example);
@@ -700,7 +731,10 @@
     copyText(text).then(function (ok) {
       if (!ok) { toast('复制失败，请手动选择代码', 'error'); return; }
       announce(kind === 'syntax' ? '已复制语法' : '已复制示例代码');
-      var button = el.drawer.querySelector('[data-act="copy"][data-copy="' + kind + '"]');
+      /* 优先反馈到用户真正点击的那个按钮：JS/jQuery 详情里「复制示例」有两个入口 */
+      var button = node && node.closest ? node.closest('[data-act="copy"]') : null;
+      if (!button) button = el.drawer.querySelector('.rb-code__btn[data-act="copy"][data-copy="' + kind + '"]');
+      if (!button) button = el.drawer.querySelector('[data-act="copy"][data-copy="' + kind + '"]');
       if (button) flashCopied(button);
     });
   }
@@ -1080,7 +1114,11 @@
       cat: state.cat
     };
     state.sheetCount = pendingCount();
-    el.sheet.innerHTML = V.renderSheet(vmState({ pending: state.pending, sheetCount: state.sheetCount }));
+    el.sheet.innerHTML = V.renderSheet(vmState({
+      pending: state.pending,
+      sheetCount: state.sheetCount,
+      counts: countsForCat(state.pending.cat)
+    }));
     el.sheet.hidden = false;
     el.sheet.classList.remove('is-open');
     el.scrim.hidden = false;
@@ -1149,7 +1187,11 @@
     if (!state.pending) return;
     state.pending = { status: 'all', heat: 'all', tags: [], sort: 'recommended', cat: state.cat };
     state.sheetCount = pendingCount();
-    el.sheet.innerHTML = V.renderSheet(vmState({ pending: state.pending, sheetCount: state.sheetCount }));
+    el.sheet.innerHTML = V.renderSheet(vmState({
+      pending: state.pending,
+      sheetCount: state.sheetCount,
+      counts: countsForCat(state.pending.cat)
+    }));
     var reset = el.sheet.querySelector('[data-act="sheet-reset"]');
     if (reset) reset.focus({ preventScroll: true });
   }
@@ -1203,6 +1245,16 @@
     }
     state.sheetCount = pendingCount();
     sheetCountText();
+    /* 分类变了，状态 / 标签 / 热度的计数范围也跟着变，重绘选项并把焦点放回原处 */
+    if (type === 'cat') {
+      el.sheet.innerHTML = V.renderSheet(vmState({
+        pending: pending,
+        sheetCount: state.sheetCount,
+        counts: countsForCat(pending.cat)
+      }));
+      var focusTarget = el.sheet.querySelector('[data-sheet="cat"][data-value="' + (pending.cat || '') + '"]');
+      if (focusTarget) focusTarget.focus({ preventScroll: true });
+    }
   }
 
   /* ── 帮助 / 移动端搜索 ──────────────────────────────────── */
@@ -1448,7 +1500,7 @@
         copyLink();
         break;
       case 'copy':
-        copyEntry(node.getAttribute('data-copy') || 'example');
+        copyEntry(node.getAttribute('data-copy') || 'example', node);
         break;
       case 'tag-pop':
         openPopover('entry-tags', node);
@@ -1819,6 +1871,7 @@
     if (key === '1') { event.preventDefault(); R.go('#/html'); return; }
     if (key === '2') { event.preventDefault(); R.go('#/css'); return; }
     if (key === '3') { event.preventDefault(); R.go('#/js'); return; }
+    if (key === '4') { event.preventDefault(); R.go('#/jq'); return; }
     if (key === '0') { event.preventDefault(); R.go('#/all'); return; }
     if (key === 'g' || key === 'G') { gPressedAt = Date.now(); return; }
     if ((key === 'h' || key === 'H') && Date.now() - gPressedAt < 1000) {

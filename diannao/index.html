@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#17365d">
+  <script>
+    (function () {
+      try {
+        var raw = localStorage.getItem("hw.theme.v1");
+        var id = raw ? JSON.parse(raw) : "";
+        if (typeof id === "string" && /^(ocean|jade|amber|plum|rose|cyan|terracotta|graphite|forest|indigo)$/.test(id)) {
+          document.documentElement.setAttribute("data-theme", id);
+        }
+        var rawMode = localStorage.getItem("hw.mode.v1");
+        var mode = rawMode ? JSON.parse(rawMode) : "light";
+        document.documentElement.setAttribute("data-mode", mode === "dark" ? "dark" : "light");
+      } catch (e) { /* localStorage or JSON unavailable: keep the default light theme */ }
+    })();
+  </script>
+  <meta name="description" content="电脑硬件工作台：规则推荐配置、浅色与暗色各10套主题、价格比较、专属筛选、装机兼容检查、供电接口提醒、功耗锚点、关注目标价、方案并排对比与本地备份；2026年12月27日实际采集，离线可用。">
+  <title>电脑硬件工作台 · 2026-12</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#view">跳到主要内容</a>
+
+  <!-- Local inline icon sprite. No external requests. -->
+  <svg xmlns="http://www.w3.org/2000/svg" class="icon-sprite" aria-hidden="true" focusable="false">
+    <symbol id="i-chip" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><rect x="9" y="9" width="6" height="6" rx="1"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+    <symbol id="i-recycle" viewBox="0 0 24 24"><path d="M20 7l-4-4-1.5 1.5M4 17l4 4 1.5-1.5"/><path d="M5.5 10.5A7.5 7.5 0 0 1 18 6l2 3M18.5 13.5A7.5 7.5 0 0 1 6 18l-2-3"/><path d="M4 6v4h4M20 18v-4h-4"/></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.1.1l2-2A5 5 0 0 0 12 4.1l-1.1 1.1"/><path d="M14 11a5 5 0 0 0-7.1-.1l-2 2A5 5 0 0 0 11.9 19.9l1.1-1.1"/></symbol>
+    <symbol id="i-database" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.4 8-8 9-4.6-1-8-4-8-9V6l8-3z"/><path d="M8.5 12l2.3 2.3 4.7-4.8"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></symbol>
+    <symbol id="i-compare" viewBox="0 0 24 24"><path d="M4 5h6v14H4zM14 5h6v14h-6zM10 9h4M10 15h4"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></symbol>
+    <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></symbol>
+    <symbol id="i-warning" viewBox="0 0 24 24"><path d="M12 3l10 18H2L12 3z"/><path d="M12 9v5M12 17.5v.5"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></symbol>
+    <symbol id="i-reset" viewBox="0 0 24 24"><path d="M4 4v6h6"/><path d="M5.5 15a7.5 7.5 0 1 0 .8-8.2L4 10"/></symbol>
+    <symbol id="i-build" viewBox="0 0 24 24"><path d="M14.5 6.5a4 4 0 0 0-5 5L4 17l3 3 5.5-5.5a4 4 0 0 0 5-5l-2.4 2.4-2.6-.6-.6-2.6 2.6-2.3z"/><path d="M4 17l3 3"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="11" height="11" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol>
+    <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9L12 3.5z"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></symbol>
+    <symbol id="i-palette" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18h1.4a1.8 1.8 0 0 0 1.4-3 1.8 1.8 0 0 1 1.4-3H18a3 3 0 0 0 3-3c0-5-4-9-9-9z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7.5" r="1"/><circle cx="14.5" cy="7.5" r="1"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 15.2A8.5 8.5 0 0 1 8.8 4a8.5 8.5 0 1 0 11.2 11.2z"/></symbol>
+  </svg>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="#/overview" aria-label="返回总览">
+        <span class="brand-mark"><svg class="icon icon-lg"><use href="#i-chip"/></svg></span>
+        <span class="brand-copy"><strong>硬件价表</strong><small>HARDWARE WORKBENCH</small></span>
+      </a>
+      <nav class="main-nav" id="main-nav" aria-label="主导航">
+        <a href="#/overview" data-nav="overview">总览</a>
+        <a href="#/workspace" data-nav="workspace">工作台</a>
+        <a href="#/catalog/cpu" data-nav="catalog">硬件比价</a>
+        <a href="#/builder" data-nav="builder">装机助手</a>
+        <a href="#/used" data-nav="used">二手行情</a>
+        <a href="#/channels" data-nav="channels">渠道说明</a>
+        <a href="#/sources" data-nav="sources">数据来源</a>
+        <a href="#/audit" data-nav="audit">审计记录</a>
+      </nav>
+      <button type="button" class="top-search" data-quick-search aria-label="打开全局搜索" title="全局搜索（Ctrl+K）">
+        <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+        <span class="top-search-text">搜索 575 款硬件</span>
+        <kbd>Ctrl K</kbd>
+      </button>
+      <button type="button" class="top-theme" id="theme-toggle" data-theme-toggle aria-label="选择主题与颜色模式（浅色、暗色各 10 套）" aria-haspopup="dialog" aria-expanded="false" aria-controls="theme-menu" title="主题与颜色模式（浅色、暗色各 10 套）">
+        <svg class="icon" aria-hidden="true"><use href="#i-palette"/></svg>
+        <span class="top-theme-label">主题</span>
+      </button>
+      <div class="top-date" title="所有分类报价的采集日期">
+        <span class="live-dot"></span>
+        <span>实采 2026-12-27</span>
+      </div>
+    </div>
+  </header>
+
+  <main id="view" class="page" tabindex="-1"></main>
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <span>纯前端 · 零依赖 · 无后端请求</span>
+      <span>公开页面快照与挂牌价，不是成交凭证</span>
+      <span>数据日期 2026-12-27 · Asia/Shanghai</span>
+    </div>
+  </footer>
+
+  <div id="toast-root" class="toast-root" role="status" aria-live="polite"></div>
+  <div id="theme-root"></div>
+  <div id="modal-root"></div>
+
+  <noscript>
+    <div class="noscript-box">此页面需要启用 JavaScript。所有数据均已随页面保存在本地，不会发送到服务器。</div>
+  </noscript>
+
+  <!-- Classic scripts keep file:// double-click use working in browsers. -->
+  <script src="data/meta.js"></script>
+  <script src="data/categories.js"></script>
+  <script src="data/sources.js"></script>
+  <script src="data/used.js"></script>
+  <script src="data/audit.js"></script>
+  <script src="js/util.js"></script>
+  <script src="js/workspace.js"></script>
+  <script src="js/catalog.js"></script>
+  <script src="js/pages.js"></script>
+  <script src="js/builder.js"></script>
+  <script src="js/quicksearch.js"></script>
+  <script src="js/theme.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
